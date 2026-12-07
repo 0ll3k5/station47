@@ -52,12 +52,16 @@ jobs:
 
       - name: Build Station47.nro
         run: |
-          make -j"$(nproc)"
+          MAKEFILE_PATH=$(find . -maxdepth 4 -iname "Makefile" | head -n 1)
+          DIR=$(dirname "$MAKEFILE_PATH")
+          echo "Building in: $DIR"
+          mkdir -p "$DIR/romfs/boot"
+          cd "$DIR" && make -j"$(nproc)"
 
       - name: Upload Station47.nro artifact
         uses: actions/upload-artifact@v4
         with:
           name: Station47-nro
           path: |
-            Station47.nro
-            override_config.ini
+            **/Station47.nro
+            **/override_config.ini
