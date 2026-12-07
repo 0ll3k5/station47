@@ -1,0 +1,63 @@
+name: Build STATION 47 Switch NRO
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: devkitpro/devkita64:latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Switch portlibs
+        run: |
+          dkp-pacman -Sy --noconfirm --needed \
+            switch-dev \
+            switch-sdl2 \
+            switch-sdl2_ttf \
+            switch-sdl2_image \
+            switch-sdl2_mixer \
+            switch-libopus \
+            switch-opusfile \
+            switch-libvorbisidec \
+            switch-libogg \
+            switch-curl \
+            switch-zlib \
+            switch-freetype \
+            switch-libpng \
+            switch-libjpeg-turbo
+
+      - name: Checkout nlohmann/json
+        uses: actions/checkout@v4
+        with:
+          repository: nlohmann/json
+          ref: v3.11.3
+          path: _json_lib
+
+      - name: Install nlohmann/json header
+        run: |
+          mkdir -p /opt/devkitpro/portlibs/switch/include/nlohmann
+          cp _json_lib/single_include/nlohmann/json.hpp /opt/devkitpro/portlibs/switch/include/nlohmann/json.hpp
+          rm -rf _json_lib
+
+      - name: Ensure RomFS placeholders
+        run: |
+          mkdir -p romfs/boot
+
+      - name: Build Station47.nro
+        run: |
+          make -j"$(nproc)"
+
+      - name: Upload Station47.nro artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Station47-nro
+          path: |
+            Station47.nro
+            override_config.ini
